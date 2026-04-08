@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tanishq RSO · Performance Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --gold: #C9A84C;
+  --gold-light: #E8C96D;
+  --gold-dim: #7a6330;
+  --bg: #0f1117;
+  --bg2: #181c27;
+  --bg3: #1e2333;
+  --card: #1a1f2e;
+  --border: #2a3045;
+  --text: #e8e8f0;
+  --text2: #9098b8;
+  --text3: #5a6080;
+  --green: #4ade80;
+  --red: #f87171;
+  --blue: #60a5fa;
+  --purple: #a78bfa;
+  --orange: #fb923c;
+  --radius: 14px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+[data-theme="light"] {
+  --bg: #f0f2f8;
+  --bg2: #e4e8f2;
+  --bg3: #d8ddef;
+  --card: #ffffff;
+  --border: #d0d5e8;
+  --text: #1a1f2e;
+  --text2: #4a5070;
+  --text3: #8890a8;
+  --shadow: 0 4px 24px rgba(0,0,0,0.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;padding-bottom:100px}
+h1,h2,h3,.display{font-family:'Playfair Display',serif}
+
+/* TOP BAR */
+.topbar{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--border);padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:56px;backdrop-filter:blur(12px)}
+.topbar-brand{display:flex;align-items:center;gap:10px}
+.topbar-brand span{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:700;color:var(--gold)}
+.topbar-brand small{font-size:0.65rem;color:var(--text3);display:block;line-height:1}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:0.8rem;transition:all 0.2s}
+.icon-btn:hover{border-color:var(--gold);color:var(--gold)}
+.offline-badge{display:none;background:#ef4444;color:#fff;font-size:0.65rem;padding:2px 8px;border-radius:20px;font-weight:600}
+.offline-badge.show{display:inline}
+
+/* KPI FLOAT BAR */
+.kpi-bar{background:var(--bg2);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;gap:12px;overflow-x:auto;scrollbar-width:none}
+.kpi-bar::-webkit-scrollbar{display:none}
+.kpi-chip{flex:0 0 auto;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 14px;text-align:center;min-width:100px}
+.kpi-chip .val{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--gold)}
+.kpi-chip .lbl{font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em}
+
+/* NAV TABS */
+.nav-tabs{display:flex;overflow-x:auto;scrollbar-width:none;gap:4px;padding:12px 16px 0;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:56px;z-index:99}
+.nav-tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex:0 0 auto;padding:8px 16px;border-radius:10px 10px 0 0;border:1px solid transparent;border-bottom:none;background:transparent;color:var(--text3);font-size:0.78rem;font-weight:500;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif}
+.tab-btn.active{background:var(--card);border-color:var(--border);color:var(--gold);font-weight:600}
+
+/* MAIN */
+.main{padding:16px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow)}
+.card-header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;border-bottom:1px solid var(--border);gap:8px}
+.card-header h3{font-size:0.9rem;font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px}
+.card-header .icon{font-size:1rem}
+.card-body{padding:16px}
+.card-body.collapsed{display:none}
+.chevron{color:var(--text3);transition:transform 0.3s;font-size:0.8rem}
+.chevron.open{transform:rotate(180deg)}
+
+/* FORM ELEMENTS */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-grid.single{grid-template-columns:1fr}
+.form-group{display:flex;flex-direction:column;gap:4px}
+label{font-size:0.72rem;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:0.04em}
+input,select,textarea{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:0.85rem;font-family:'DM Sans',sans-serif;width:100%;transition:border-color 0.2s;outline:none}
+input:focus,select:focus{border-color:var(--gold)}
+select option{background:var(--bg2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:10px;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;border:none;font-family:'DM Sans',sans-serif}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-light));color:#111}
+.btn-gold:hover{opacity:0.9;transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold)}
+.btn-danger{background:#ef4444;color:#fff}
+
+/* PROGRESS BARS */
+.prog-wrap{margin-bottom:12px}
+.prog-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.prog-label span{font-size:0.76rem;color:var(--text2)}
+.prog-label strong{font-size:0.78rem;color:var(--gold)}
+.prog-track{height:8px;background:var(--bg3);border-radius:20px;overflow:hidden}
+.prog-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--gold-dim),var(--gold));transition:width 0.6s ease}
+.prog-fill.green{background:linear-gradient(90deg,#166534,var(--green))}
+.prog-fill.blue{background:linear-gradient(90deg,#1e3a5f,var(--blue))}
+.prog-fill.purple{background:linear-gradient(90deg,#4c1d95,var(--purple))}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi-cell{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.kpi-cell .num{font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--gold);font-weight:700}
+.kpi-cell .sub{font-size:0.65rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.05em;margin-top:2px}
+
+/* INSIGHT CHIPS */
+.insight-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.insight-chip{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:0.74rem;color:var(--text2)}
+.insight-chip.warn{border-color:#fb923c;color:#fb923c}
+.insight-chip.good{border-color:var(--green);color:var(--green)}
+.insight-chip.gold{border-color:var(--gold);color:var(--gold)}
+
+/* ZONE BADGE */
+.zone-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:0.78rem;font-weight:600}
+.zone-not{background:#2a1515;color:#f87171;border:1px solid #7f1d1d}
+.zone-bronze{background:#2a1e0f;color:#fb923c;border:1px solid #7c3a0d}
+.zone-silver{background:#1a1f2a;color:#cbd5e1;border:1px solid #475569}
+.zone-gold{background:#1f1a08;color:var(--gold);border:1px solid var(--gold-dim)}
+
+/* TABLE */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:0.78rem}
+th{padding:8px 12px;text-align:left;color:var(--text3);font-weight:600;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid var(--border)}
+td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--text2)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg2)}
+
+/* METER */
+.meter-wrap{background:var(--bg2);border-radius:10px;padding:14px;text-align:center}
+.meter-val{font-family:'Playfair Display',serif;font-size:2.2rem;color:var(--gold);font-weight:700}
+.meter-lbl{font-size:0.72rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em}
+
+/* STRENGTH BAR */
+.strength-bar{display:flex;gap:4px;margin:10px 0;height:10px;border-radius:20px;overflow:hidden}
+.strength-seg{flex:1;background:var(--bg3);border-radius:2px;transition:background 0.4s}
+.strength-seg.fill-red{background:var(--red)}
+.strength-seg.fill-orange{background:var(--orange)}
+.strength-seg.fill-gold{background:var(--gold)}
+.strength-seg.fill-green{background:var(--green)}
+
+/* STATUS PILL */
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.68rem;font-weight:600}
+.pill-interested{background:#1a2e1a;color:#4ade80}
+.pill-followup{background:#1a1a2e;color:#60a5fa}
+.pill-scheduled{background:#2e1a1a;color:#fb923c}
+.pill-converted{background:#1a2a1a;color:#86efac}
+.pill-lost{background:#2a1515;color:#f87171}
+
+/* CHART */
+.chart-wrap{position:relative;height:220px}
+
+/* BOTTOM QUICK ENTRY */
+.quick-fab{position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.fab-btn{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,0.4);transition:all 0.2s}
+.fab-primary{background:linear-gradient(135deg,var(--gold),var(--gold-light));color:#111}
+.fab-secondary{background:var(--card);border:1px solid var(--border);color:var(--text2);width:44px;height:44px;font-size:1rem}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:300;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:480px;max-height:85vh;overflow-y:auto}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.modal-header h3{font-size:1rem;color:var(--text)}
+.modal-close{background:var(--bg3);border:none;color:var(--text2);border-radius:8px;padding:6px 10px;cursor:pointer}
+
+/* RESPONSIVE */
+@media(min-width:600px){.form-grid{grid-template-columns:1fr 1fr 1fr}.kpi-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){.form-grid{grid-template-columns:repeat(4,1fr)}.kpi-grid{grid-template-columns:repeat(4,1fr)}}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:14px 0}
+.section-title{font-size:0.7rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px;font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <span>💎</span>
+    <div>
+      <span>RSO Dashboard</span>
+      <small>Tanishq · Janakpuri</small>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span class="offline-badge" id="offlineBadge">● Offline</span>
+    <button class="icon-btn" onclick="toggleTheme()">🌗</button>
+    <button class="icon-btn" onclick="exportCSV()">⬇ Export</button>
+  </div>
+</div>
+
+<!-- KPI FLOAT BAR -->
+<div class="kpi-bar" id="kpiBar">
+  <div class="kpi-chip"><div class="val" id="kpi_conv">0%</div><div class="lbl">Conversion</div></div>
+  <div class="kpi-chip"><div class="val" id="kpi_sales">₹0</div><div class="lbl">Sales MTD</div></div>
+  <div class="kpi-chip"><div class="val" id="kpi_studded">₹0</div><div class="lbl">Studded MTD</div></div>
+  <div class="kpi-chip"><div class="val" id="kpi_bills">0</div><div class="lbl">Bills MTD</div></div>
+  <div class="kpi-chip"><div class="val" id="kpi_gh">0</div><div class="lbl">GH Enroll</div></div>
+  <div class="kpi-chip"><div class="val" id="kpi_rga">0</div><div class="lbl">RGA Enroll</div></div>
+</div>
+
+<!-- NAV TABS -->
+<div class="nav-tabs">
+  <button class="tab-btn active" onclick="showTab('sales')">📊 Sales</button>
+  <button class="tab-btn" onclick="showTab('followup')">📞 Follow-Up</button>
+  <button class="tab-btn" onclick="showTab('pipeline')">🔮 Pipeline</button>
+  <button class="tab-btn" onclick="showTab('diamond')">💎 Diamond</button>
+  <button class="tab-btn" onclick="showTab('incentive')">🏆 Incentive</button>
+  <button class="tab-btn" onclick="showTab('training')">🎓 Training</button>
+  <button class="tab-btn" onclick="showTab('leadership')">👑 Leadership</button>
+</div>
+
+<div class="main">
+
+<!-- ═══ SALES TAB ═══ -->
+<div id="tab-sales" class="tab-panel active">
+
+  <!-- Targets -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">🎯</span> Monthly Targets</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Sales Target ₹</label>
+          <input type="number" id="t_sales" placeholder="10000000">
+        </div>
+        <div class="form-group">
+          <label>Studded Target ₹</label>
+          <input type="number" id="t_studded" placeholder="3700000">
+        </div>
+        <div class="form-group">
+          <label>GH Enrollment Target</label>
+          <input type="number" id="t_gh" placeholder="15">
+        </div>
+        <div class="form-group">
+          <label>Bill Target</label>
+          <input type="number" id="t_bills" placeholder="50">
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn btn-gold" onclick="saveTargets()">💾 Save Targets</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Entry -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">📝</span> Daily Entry</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="e_date">
+        </div>
+        <div class="form-group">
+          <label>Walk-ins</label>
+          <input type="number" id="e_walkins" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Bills Generated</label>
+          <input type="number" id="e_bills" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Total Sales ₹</label>
+          <input type="number" id="e_sales" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Studded Sales ₹</label>
+          <input type="number" id="e_studded" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>GH Pitches</label>
+          <input type="number" id="e_ghpitches" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>GH Enrollments</label>
+          <input type="number" id="e_ghenroll" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>RGA Enrollments</label>
+          <input type="number" id="e_rga" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Trainings Conducted</label>
+          <input type="number" id="e_train" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Morning Briefings</label>
+          <input type="number" id="e_brief" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Repeat Customer Sales ₹</label>
+          <input type="number" id="e_repeat" placeholder="0">
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-gold" onclick="saveEntry()">✚ Add Entry</button>
+        <button class="btn btn-outline" onclick="clearEntryForm()">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">📈</span> Progress Bars</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="prog-wrap">
+        <div class="prog-label"><span>Sales Achievement</span><strong id="pct_sales">0%</strong></div>
+        <div class="prog-track"><div class="prog-fill" id="bar_sales" style="width:0%"></div></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-label"><span>Studded Achievement</span><strong id="pct_studded">0%</strong></div>
+        <div class="prog-track"><div class="prog-fill blue" id="bar_studded" style="width:0%"></div></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-label"><span>GH Enrollment</span><strong id="pct_gh">0%</strong></div>
+        <div class="prog-track"><div class="prog-fill green" id="bar_gh" style="width:0%"></div></div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-label"><span>Bills Target</span><strong id="pct_bills">0%</strong></div>
+        <div class="prog-track"><div class="prog-fill purple" id="bar_bills" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">⚡</span> Smart Performance Insights</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="kpi-grid" id="insightGrid">
+        <div class="kpi-cell"><div class="num" id="ins_conv">0%</div><div class="sub">Avg Conversion %</div></div>
+        <div class="kpi-cell"><div class="num" id="ins_studcon">0%</div><div class="sub">Studded Contribution</div></div>
+        <div class="kpi-cell"><div class="num" id="ins_ghconv">0%</div><div class="sub">GH Conversion %</div></div>
+        <div class="kpi-cell"><div class="num" id="ins_repeatcon">0%</div><div class="sub">Repeat Customer %</div></div>
+        <div class="kpi-cell"><div class="num" id="ins_remsal">₹0</div><div class="sub">Remaining Sales</div></div>
+        <div class="kpi-cell"><div class="num" id="ins_remstudd">₹0</div><div class="sub">Remaining Studded</div></div>
+        <div class="kpi-cell"><div class="num" id="ins_dailybill">₹0</div><div class="sub">Daily Avg Sale Req.</div></div>
+        <div class="kpi-cell"><div class="num" id="ins_dayslogged">0</div><div class="sub">Days Logged</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="section-title">Repeat Customer Strength</div>
+      <div id="repeatStrength" class="zone-badge zone-not">● Weak (&lt;20%)</div>
+    </div>
+  </div>
+
+  <!-- Monthly Totals -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">📅</span> Monthly Totals</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="kpi-grid">
+        <div class="kpi-cell"><div class="num" id="tot_sales">₹0</div><div class="sub">Total Sales</div></div>
+        <div class="kpi-cell"><div class="num" id="tot_studded">₹0</div><div class="sub">Studded Sales</div></div>
+        <div class="kpi-cell"><div class="num" id="tot_gh">0</div><div class="sub">GH Enrollments</div></div>
+        <div class="kpi-cell"><div class="num" id="tot_rga">0</div><div class="sub">RGA Enrollments</div></div>
+        <div class="kpi-cell"><div class="num" id="tot_walkins">0</div><div class="sub">Walk-ins</div></div>
+        <div class="kpi-cell"><div class="num" id="tot_bills">0</div><div class="sub">Bills</div></div>
+        <div class="kpi-cell"><div class="num" id="tot_train">0</div><div class="sub">Trainings</div></div>
+        <div class="kpi-cell"><div class="num" id="tot_brief">0</div><div class="sub">Briefings</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conversion Trend -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">📉</span> Conversion Trend</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap"><canvas id="convChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Promotion Readiness -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">🚀</span> Promotion Readiness Index</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div id="promoReadiness" class="meter-wrap">
+        <div class="meter-val" id="promoScore">0%</div>
+        <div class="meter-lbl" id="promoLabel">Developing Performer</div>
+      </div>
+      <div class="strength-bar" id="promoBar">
+        <div class="strength-seg" id="ps1"></div><div class="strength-seg" id="ps2"></div>
+        <div class="strength-seg" id="ps3"></div><div class="strength-seg" id="ps4"></div>
+        <div class="strength-seg" id="ps5"></div><div class="strength-seg" id="ps6"></div>
+        <div class="strength-seg" id="ps7"></div><div class="strength-seg" id="ps8"></div>
+        <div class="strength-seg" id="ps9"></div><div class="strength-seg" id="ps10"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Log Table -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">🗂</span> Daily Log</h3>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="card-body collapsed">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Walk-ins</th><th>Bills</th><th>Conv%</th><th>Sales ₹</th><th>Studded ₹</th><th>GH</th><th>RGA</th><th></th></tr></thead>
+          <tbody id="dailyLogBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FOLLOW-UP TAB ═══ -->
+<div id="tab-followup" class="tab-panel">
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">📞</span> Follow-Up Entry</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Date</label><input type="date" id="fu_date"></div>
+        <div class="form-group"><label>Calls Made</label><input type="number" id="fu_calls" placeholder="0"></div>
+        <div class="form-group"><label>WhatsApp Follow-ups</label><input type="number" id="fu_wa" placeholder="0"></div>
+        <div class="form-group"><label>Customers Invited</label><input type="number" id="fu_invited" placeholder="0"></div>
+        <div class="form-group"><label>Customers Visited After F/U</label><input type="number" id="fu_visited" placeholder="0"></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-gold" onclick="saveFollowup()">✚ Add Follow-up</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">📊</span> Follow-Up Analytics</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="kpi-grid">
+        <div class="kpi-cell"><div class="num" id="fu_convpct">0%</div><div class="sub">F/U Conversion %</div></div>
+        <div class="kpi-cell"><div class="num" id="fu_actScore">0</div><div class="sub">Activity Score</div></div>
+        <div class="kpi-cell"><div class="num" id="fu_totalCalls">0</div><div class="sub">Total Calls MTD</div></div>
+        <div class="kpi-cell"><div class="num" id="fu_totalWA">0</div><div class="sub">Total WA MTD</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Calls</th><th>WA</th><th>Invited</th><th>Visited</th><th>Conv%</th></tr></thead>
+          <tbody id="fuLogBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PIPELINE TAB ═══ -->
+<div id="tab-pipeline" class="tab-panel">
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">✚</span> Add Pipeline Entry</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Customer Name</label><input type="text" id="pl_name" placeholder="Customer Name"></div>
+        <div class="form-group"><label>Category</label><input type="text" id="pl_cat" placeholder="Gold / Diamond / Studded"></div>
+        <div class="form-group"><label>Expected Value ₹</label><input type="number" id="pl_val" placeholder="0"></div>
+        <div class="form-group"><label>Expected Date</label><input type="date" id="pl_date"></div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="pl_status">
+            <option value="Interested">Interested</option>
+            <option value="Follow-up Needed">Follow-up Needed</option>
+            <option value="Visit Scheduled">Visit Scheduled</option>
+            <option value="Converted">Converted</option>
+            <option value="Lost">Lost</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-gold" onclick="savePipeline()">✚ Add to Pipeline</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">🔮</span> Pipeline Overview</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="kpi-grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="kpi-cell"><div class="num" id="pl_totalval">₹0</div><div class="sub">Pipeline Value</div></div>
+        <div class="kpi-cell"><div class="num" id="pl_convpct">0%</div><div class="sub">Conversion %</div></div>
+        <div class="kpi-cell"><div class="num" id="pl_count">0</div><div class="sub">Total Leads</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Category</th><th>Value ₹</th><th>Date</th><th>Status</th><th></th></tr></thead>
+          <tbody id="pipelineBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ DIAMOND TAB ═══ -->
+<div id="tab-diamond" class="tab-panel">
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">💎</span> Diamond Visibility Entry</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Date</label><input type="date" id="dv_date"></div>
+        <div class="form-group"><label>Diamond Pieces Shown</label><input type="number" id="dv_diamond" placeholder="0"></div>
+        <div class="form-group"><label>Solitaire Pieces Shown</label><input type="number" id="dv_solitaire" placeholder="0"></div>
+        <div class="form-group"><label>High Value Shown (&gt;₹1L)</label><input type="number" id="dv_hv" placeholder="0"></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-gold" onclick="saveDiamond()">✚ Add Entry</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">🌟</span> Luxury Visibility Score</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="meter-wrap">
+        <div class="meter-val" id="dv_score">0</div>
+        <div class="meter-lbl" id="dv_level">Low Visibility</div>
+      </div>
+      <div class="divider"></div>
+      <div class="kpi-grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="kpi-cell"><div class="num" id="dv_totaldiamond">0</div><div class="sub">Diamond Shown MTD</div></div>
+        <div class="kpi-cell"><div class="num" id="dv_totalsol">0</div><div class="sub">Solitaire Shown MTD</div></div>
+        <div class="kpi-cell"><div class="num" id="dv_totalhv">0</div><div class="sub">High Value MTD</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INCENTIVE TAB ═══ -->
+<div id="tab-incentive" class="tab-panel">
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">⚙️</span> Incentive Parameters</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Sales Target ₹</label><input type="number" id="inc_salesTarget" placeholder="10000000"></div>
+        <div class="form-group"><label>Studded Target ₹</label><input type="number" id="inc_studdedTarget" placeholder="3700000"></div>
+        <div class="form-group"><label>GH Target</label><input type="number" id="inc_ghTarget" placeholder="15"></div>
+        <div class="form-group"><label>Consistency Threshold %</label><input type="number" id="inc_consistThresh" placeholder="80"></div>
+        <div class="form-group"><label>Diamond Visibility Benchmark</label><input type="number" id="inc_dvBenchmark" placeholder="50"></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-gold" onclick="saveIncentiveTargets()">💾 Save</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">🏆</span> Incentive Prediction</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="section-title">Achievement Summary</div>
+      <div class="kpi-grid">
+        <div class="kpi-cell"><div class="num" id="inc_salespct">0%</div><div class="sub">Sales %</div></div>
+        <div class="kpi-cell"><div class="num" id="inc_studdedpct">0%</div><div class="sub">Studded %</div></div>
+        <div class="kpi-cell"><div class="num" id="inc_ghpct">0%</div><div class="sub">GH %</div></div>
+        <div class="kpi-cell"><div class="num" id="inc_dayslogged">0</div><div class="sub">Days Logged</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="section-title">Incentive Zone</div>
+      <div id="incentiveZone" class="zone-badge zone-not">● Not Eligible (&lt;60%)</div>
+      <div class="divider"></div>
+      <div class="section-title">Bonus Indicators</div>
+      <div class="insight-row" id="bonusIndicators">
+        <span class="insight-chip" id="boostStudded">💎 Studded Booster</span>
+        <span class="insight-chip" id="boostScheme">📋 Scheme Bonus</span>
+        <span class="insight-chip" id="boostConsist">🔥 Consistency Bonus</span>
+      </div>
+      <div class="divider"></div>
+      <div class="section-title">Projected Incentive Strength</div>
+      <div class="meter-wrap">
+        <div class="meter-val" id="inc_piIndex">0%</div>
+        <div class="meter-lbl">Performance Index</div>
+      </div>
+      <div class="strength-bar" id="incBar">
+        <div class="strength-seg" id="iseg1"></div><div class="strength-seg" id="iseg2"></div>
+        <div class="strength-seg" id="iseg3"></div><div class="strength-seg" id="iseg4"></div>
+        <div class="strength-seg" id="iseg5"></div><div class="strength-seg" id="iseg6"></div>
+        <div class="strength-seg" id="iseg7"></div><div class="strength-seg" id="iseg8"></div>
+        <div class="strength-seg" id="iseg9"></div><div class="strength-seg" id="iseg10"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TRAINING TAB ═══ -->
+<div id="tab-training" class="tab-panel">
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">📚</span> Log Training Session</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Team Member</label><input type="text" id="tr_member" placeholder="Name"></div>
+        <div class="form-group"><label>Training Topic</label><input type="text" id="tr_topic" placeholder="Topic"></div>
+        <div class="form-group"><label>Date</label><input type="date" id="tr_date"></div>
+        <div class="form-group">
+          <label>Skill Category</label>
+          <select id="tr_category">
+            <option>Conversion Skills</option>
+            <option>Product Knowledge</option>
+            <option>Diamond Selling</option>
+            <option>Scheme Selling</option>
+            <option>Customer Experience</option>
+            <option>Follow-up Skills</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Performance Level</label>
+          <select id="tr_perfLevel">
+            <option>Strong</option>
+            <option>Average</option>
+            <option>Needs Support</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-gold" onclick="saveTraining()">✚ Log Training</button></div>
+    </div>
+  </div>
+
+  <!-- Impact Measurement -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">📏</span> Training Impact</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Team Member</label><input type="text" id="ti_member" placeholder="Name"></div>
+        <div class="form-group"><label>Pre-Training Conv%</label><input type="number" id="ti_pre" placeholder="0"></div>
+        <div class="form-group"><label>Post-Training Conv%</label><input type="number" id="ti_post" placeholder="0"></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-gold" onclick="saveTrainingImpact()">✚ Record Impact</button></div>
+      <div class="divider"></div>
+      <div class="kpi-cell" style="margin-top:8px">
+        <div class="num" id="avgImprov">0%</div>
+        <div class="sub">Avg Team Conv. Improvement</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skill Coverage -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">🗺</span> Skill Coverage Dashboard</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body" id="skillCoverageDash"></div>
+  </div>
+
+  <!-- Team Strength -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">💪</span> Team Strength Distribution</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="kpi-grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="kpi-cell"><div class="num" id="ts_strong">0</div><div class="sub" style="color:var(--green)">Strong</div></div>
+        <div class="kpi-cell"><div class="num" id="ts_avg">0</div><div class="sub" style="color:var(--gold)">Average</div></div>
+        <div class="kpi-cell"><div class="num" id="ts_needs">0</div><div class="sub" style="color:var(--red)">Needs Support</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Training Log Table -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">📋</span> Training Log</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Member</th><th>Topic</th><th>Date</th><th>Category</th><th>Level</th></tr></thead>
+          <tbody id="trainingLogBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trainer Index -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">🎖</span> Trainer Performance Index</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="meter-wrap">
+        <div class="meter-val" id="trainerScore">0</div>
+        <div class="meter-lbl" id="trainerLabel">Emerging Trainer</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pipeline Influence -->
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">🌐</span> Team Pipeline Influence</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Team Member</label><input type="text" id="pi_member" placeholder="Name"></div>
+        <div class="form-group"><label>Pipeline Value Influenced ₹</label><input type="number" id="pi_val" placeholder="0"></div>
+      </div>
+      <div style="margin-top:10px"><button class="btn btn-gold" onclick="savePipelineInfluence()">✚ Add</button></div>
+      <div class="divider"></div>
+      <div class="kpi-cell">
+        <div class="num" id="pi_total">₹0</div>
+        <div class="sub">Total Pipeline Influence</div>
+      </div>
+      <div class="divider"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Member</th><th>Influenced ₹</th></tr></thead>
+          <tbody id="piBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ LEADERSHIP TAB ═══ -->
+<div id="tab-leadership" class="tab-panel">
+  <div class="card">
+    <div class="card-header" onclick="toggleCard(this)">
+      <h3><span class="icon">👑</span> Leadership Contribution Index</h3>
+      <span class="chevron open">▼</span>
+    </div>
+    <div class="card-body">
+      <div class="kpi-grid">
+        <div class="kpi-cell"><div class="num" id="lci_trainerIdx">0</div><div class="sub">Trainer Index</div></div>
+        <div class="kpi-cell"><div class="num" id="lci_teamImprov">0%</div><div class="sub">Team Conv. Improvement</div></div>
+        <div class="kpi-cell"><div class="num" id="lci_membersTrained">0</div><div class="sub">Members Trained</div></div>
+        <div class="kpi-cell"><div class="num" id="lci_pipeInfluence">₹0</div><div class="sub">Pipeline Influence</div></div>
+      </div>
+      <div class="divider"></div>
+      <div class="meter-wrap">
+        <div class="meter-val" id="lci_score">0</div>
+        <div class="meter-lbl" id="lci_label">Developing Leader</div>
+      </div>
+      <div class="strength-bar" id="lciBar">
+        <div class="strength-seg" id="lseg1"></div><div class="strength-seg" id="lseg2"></div>
+        <div class="strength-seg" id="lseg3"></div><div class="strength-seg" id="lseg4"></div>
+        <div class="strength-seg" id="lseg5"></div><div class="strength-seg" id="lseg6"></div>
+        <div class="strength-seg" id="lseg7"></div><div class="strength-seg" id="lseg8"></div>
+        <div class="strength-seg" id="lseg9"></div><div class="strength-seg" id="lseg10"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+
+<!-- FAB -->
+<div class="quick-fab">
+  <button class="fab-btn fab-secondary" onclick="showTab('sales');document.getElementById('e_date').value=new Date().toISOString().split('T')[0];document.querySelector('.tab-btn').click()" title="Quick Entry">📝</button>
+  <button class="fab-btn fab-primary" onclick="exportCSV()" title="Export CSV">⬇</button>
+</div>
+
+<script>
+// ──── DATA LAYER ────
+const load = k => JSON.parse(localStorage.getItem(k) || 'null');
+const save = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+
+let trackerData = load('trackerData') || [];
+let trackerTargets = load('trackerTargets') || {sales:10000000,studded:3700000,gh:15,bills:50};
+let followupData = load('followupData') || [];
+let pipelineData = load('pipelineData') || [];
+let diamondVisibilityData = load('diamondVisibilityData') || [];
+let repeatCustomerData = load('repeatCustomerData') || [];
+let teamTrainingData = load('teamTrainingData') || [];
+let trainingImpactData = load('trainingImpactData') || [];
+let pipelineInfluenceData = load('pipelineInfluenceData') || [];
+let incentiveTargets = load('incentiveTargets') || {sales:10000000,studded:3700000,gh:15,consistThresh:80,dvBenchmark:50};
+let uiThemePreference = load('uiThemePreference') || 'dark';
+
+document.documentElement.setAttribute('data-theme', uiThemePreference);
+
+// ──── UTILS ────
+const fmt = v => v >= 10000000 ? `₹${(v/10000000).toFixed(2)}Cr` : v >= 100000 ? `₹${(v/100000).toFixed(1)}L` : v >= 1000 ? `₹${(v/1000).toFixed(1)}K` : `₹${v}`;
+const pct = (a,b) => b ? Math.round(a/b*100) : 0;
+const bar = (id,val) => { const el = document.getElementById(id); if(el){el.style.width=Math.min(val,100)+'%'} };
+const setText = (id,v) => { const el=document.getElementById(id); if(el) el.textContent=v };
+const today = () => new Date().toISOString().split('T')[0];
+
+// ──── TABS ────
+function showTab(t) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ──── CARD COLLAPSE ────
+function toggleCard(header) {
+  const body = header.nextElementSibling;
+  const chev = header.querySelector('.chevron');
+  body.classList.toggle('collapsed');
+  chev.classList.toggle('open');
+}
+
+// ──── THEME ────
+function toggleTheme() {
+  uiThemePreference = uiThemePreference === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', uiThemePreference);
+  save('uiThemePreference', uiThemePreference);
+}
+
+// ──── OFFLINE ────
+window.addEventListener('offline', () => document.getElementById('offlineBadge').classList.add('show'));
+window.addEventListener('online', () => document.getElementById('offlineBadge').classList.remove('show'));
+if(!navigator.onLine) document.getElementById('offlineBadge').classList.add('show');
+
+// ──── TARGETS ────
+function saveTargets() {
+  trackerTargets = {
+    sales: +document.getElementById('t_sales').value || trackerTargets.sales,
+    studded: +document.getElementById('t_studded').value || trackerTargets.studded,
+    gh: +document.getElementById('t_gh').value || trackerTargets.gh,
+    bills: +document.getElementById('t_bills').value || trackerTargets.bills
+  };
+  save('trackerTargets', trackerTargets);
+  renderAll();
+  showToast('Targets saved!');
+}
+
+function loadTargetInputs() {
+  document.getElementById('t_sales').value = trackerTargets.sales || '';
+  document.getElementById('t_studded').value = trackerTargets.studded || '';
+  document.getElementById('t_gh').value = trackerTargets.gh || '';
+  document.getElementById('t_bills').value = trackerTargets.bills || '';
+}
+
+// ──── DAILY ENTRY ────
+document.getElementById('e_date').value = today();
+
+function saveEntry() {
+  const entry = {
+    date: document.getElementById('e_date').value,
+    walkins: +document.getElementById('e_walkins').value || 0,
+    bills: +document.getElementById('e_bills').value || 0,
+    sales: +document.getElementById('e_sales').value || 0,
+    studded: +document.getElementById('e_studded').value || 0,
+    ghpitches: +document.getElementById('e_ghpitches').value || 0,
+    ghenroll: +document.getElementById('e_ghenroll').value || 0,
+    rga: +document.getElementById('e_rga').value || 0,
+    train: +document.getElementById('e_train').value || 0,
+    brief: +document.getElementById('e_brief').value || 0,
+    repeat: +document.getElementById('e_repeat').value || 0,
+  };
+  if(!entry.date){showToast('Please enter a date','warn');return;}
+  trackerData.push(entry);
+  save('trackerData', trackerData);
+  clearEntryForm();
+  renderAll();
+  showToast('Entry added!');
+}
+
+function clearEntryForm() {
+  ['e_walkins','e_bills','e_sales','e_studded','e_ghpitches','e_ghenroll','e_rga','e_train','e_brief','e_repeat'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('e_date').value = today();
+}
+
+function deleteEntry(idx) {
+  trackerData.splice(idx,1);
+  save('trackerData',trackerData);
+  renderAll();
+}
+
+// ──── FOLLOW-UP ────
+document.getElementById('fu_date').value = today();
+
+function saveFollowup() {
+  const entry = {
+    date: document.getElementById('fu_date').value,
+    calls: +document.getElementById('fu_calls').value || 0,
+    wa: +document.getElementById('fu_wa').value || 0,
+    invited: +document.getElementById('fu_invited').value || 0,
+    visited: +document.getElementById('fu_visited').value || 0,
+  };
+  followupData.push(entry);
+  save('followupData', followupData);
+  renderFollowup();
+  showToast('Follow-up logged!');
+}
+
+// ──── PIPELINE ────
+document.getElementById('pl_date').value = today();
+
+function savePipeline() {
+  const entry = {
+    name: document.getElementById('pl_name').value,
+    cat: document.getElementById('pl_cat').value,
+    val: +document.getElementById('pl_val').value || 0,
+    date: document.getElementById('pl_date').value,
+    status: document.getElementById('pl_status').value,
+  };
+  if(!entry.name){showToast('Enter customer name','warn');return;}
+  pipelineData.push(entry);
+  save('pipelineData', pipelineData);
+  renderPipeline();
+  document.getElementById('pl_name').value='';
+  document.getElementById('pl_cat').value='';
+  document.getElementById('pl_val').value='';
+  showToast('Pipeline entry added!');
+}
+
+function updatePipelineStatus(idx, val) {
+  pipelineData[idx].status = val;
+  save('pipelineData', pipelineData);
+  renderPipeline();
+}
+
+function deletePipeline(idx) {
+  pipelineData.splice(idx,1);
+  save('pipelineData',pipelineData);
+  renderPipeline();
+}
+
+// ──── DIAMOND ────
+document.getElementById('dv_date').value = today();
+
+function saveDiamond() {
+  const entry = {
+    date: document.getElementById('dv_date').value,
+    diamond: +document.getElementById('dv_diamond').value || 0,
+    solitaire: +document.getElementById('dv_solitaire').value || 0,
+    hv: +document.getElementById('dv_hv').value || 0,
+  };
+  diamondVisibilityData.push(entry);
+  save('diamondVisibilityData', diamondVisibilityData);
+  renderDiamond();
+  showToast('Diamond visibility logged!');
+}
+
+// ──── TRAINING ────
+document.getElementById('tr_date').value = today();
+
+function saveTraining() {
+  const entry = {
+    member: document.getElementById('tr_member').value,
+    topic: document.getElementById('tr_topic').value,
+    date: document.getElementById('tr_date').value,
+    category: document.getElementById('tr_category').value,
+    perfLevel: document.getElementById('tr_perfLevel').value,
+  };
+  if(!entry.member){showToast('Enter team member name','warn');return;}
+  teamTrainingData.push(entry);
+  save('teamTrainingData', teamTrainingData);
+  renderTraining();
+  document.getElementById('tr_member').value='';
+  document.getElementById('tr_topic').value='';
+  showToast('Training logged!');
+}
+
+function saveTrainingImpact() {
+  const entry = {
+    member: document.getElementById('ti_member').value,
+    pre: +document.getElementById('ti_pre').value || 0,
+    post: +document.getElementById('ti_post').value || 0,
+  };
+  trainingImpactData.push(entry);
+  save('trainingImpactData', trainingImpactData);
+  renderTrainingImpact();
+  document.getElementById('ti_member').value='';
+  document.getElementById('ti_pre').value='';
+  document.getElementById('ti_post').value='';
+  showToast('Impact recorded!');
+}
+
+function savePipelineInfluence() {
+  const entry = {
+    member: document.getElementById('pi_member').value,
+    val: +document.getElementById('pi_val').value || 0,
+  };
+  if(!entry.member){showToast('Enter member name','warn');return;}
+  pipelineInfluenceData.push(entry);
+  save('pipelineInfluenceData', pipelineInfluenceData);
+  renderPipelineInfluence();
+  document.getElementById('pi_member').value='';
+  document.getElementById('pi_val').value='';
+  showToast('Pipeline influence added!');
+}
+
+function saveIncentiveTargets() {
+  incentiveTargets = {
+    sales: +document.getElementById('inc_salesTarget').value || incentiveTargets.sales,
+    studded: +document.getElementById('inc_studdedTarget').value || incentiveTargets.studded,
+    gh: +document.getElementById('inc_ghTarget').value || incentiveTargets.gh,
+    consistThresh: +document.getElementById('inc_consistThresh').value || 80,
+    dvBenchmark: +document.getElementById('inc_dvBenchmark').value || 50,
+  };
+  save('incentiveTargets', incentiveTargets);
+  renderIncentive();
+  showToast('Incentive targets saved!');
+}
+
+// ──── RENDER FUNCTIONS ────
+let convChart;
+
+function renderSales() {
+  const tots = trackerData.reduce((a,e)=>({
+    sales:a.sales+e.sales,studded:a.studded+e.studded,
+    gh:a.gh+e.ghenroll,rga:a.rga+e.rga,
+    walkins:a.walkins+e.walkins,bills:a.bills+e.bills,
+    train:a.train+e.train,brief:a.brief+e.brief,
+    repeat:a.repeat+(e.repeat||0),
+    ghpitches:a.ghpitches+e.ghpitches
+  }), {sales:0,studded:0,gh:0,rga:0,walkins:0,bills:0,train:0,brief:0,repeat:0,ghpitches:0});
+
+  const T = trackerTargets;
+  const sPct = pct(tots.sales, T.sales);
+  const stPct = pct(tots.studded, T.studded);
+  const ghPct = pct(tots.gh, T.gh);
+  const bPct = pct(tots.bills, T.bills);
+
+  // KPI bar
+  setText('kpi_conv', pct(tots.bills,tots.walkins)+'%');
+  setText('kpi_sales', fmt(tots.sales));
+  setText('kpi_studded', fmt(tots.studded));
+  setText('kpi_bills', tots.bills);
+  setText('kpi_gh', tots.gh);
+  setText('kpi_rga', tots.rga);
+
+  // Progress bars
+  setText('pct_sales', sPct+'%'); bar('bar_sales', sPct);
+  setText('pct_studded', stPct+'%'); bar('bar_studded', stPct);
+  setText('pct_gh', ghPct+'%'); bar('bar_gh', ghPct);
+  setText('pct_bills', bPct+'%'); bar('bar_bills', bPct);
+
+  // Insights
+  const avgConv = tots.walkins ? Math.round(tots.bills/tots.walkins*100) : 0;
+  const studdedCon = tots.sales ? Math.round(tots.studded/tots.sales*100) : 0;
+  const ghConv = tots.ghpitches ? Math.round(tots.gh/tots.ghpitches*100) : 0;
+  const repeatCon = tots.sales ? Math.round(tots.repeat/tots.sales*100) : 0;
+  const daysLeft = 30 - trackerData.length;
+  const remSales = Math.max(0, T.sales - tots.sales);
+  const remStudded = Math.max(0, T.studded - tots.studded);
+  const dailyBillReq = daysLeft > 0 ? Math.round(remSales/daysLeft) : 0;
+
+  setText('ins_conv', avgConv+'%');
+  setText('ins_studcon', studdedCon+'%');
+  setText('ins_ghconv', ghConv+'%');
+  setText('ins_repeatcon', repeatCon+'%');
+  setText('ins_remsal', fmt(remSales));
+  setText('ins_remstudd', fmt(remStudded));
+  setText('ins_dailybill', fmt(dailyBillReq));
+  setText('ins_dayslogged', trackerData.length);
+
+  // Repeat strength
+  const rEl = document.getElementById('repeatStrength');
+  if(repeatCon < 20){rEl.className='zone-badge zone-not'; rEl.textContent='● Weak (<20% Repeat)'}
+  else if(repeatCon < 40){rEl.className='zone-badge zone-bronze'; rEl.textContent='◆ Growing (20–40% Repeat)'}
+  else{rEl.className='zone-badge zone-gold'; rEl.textContent='★ Strong (40%+ Repeat)'}
+
+  // Monthly totals
+  setText('tot_sales', fmt(tots.sales));
+  setText('tot_studded', fmt(tots.studded));
+  setText('tot_gh', tots.gh);
+  setText('tot_rga', tots.rga);
+  setText('tot_walkins', tots.walkins);
+  setText('tot_bills', tots.bills);
+  setText('tot_train', tots.train);
+  setText('tot_brief', tots.brief);
+
+  // Chart
+  const sorted = [...trackerData].sort((a,b)=>a.date.localeCompare(b.date));
+  const labels = sorted.map(e=>e.date.slice(5));
+  const data = sorted.map(e=>e.walkins ? Math.round(e.bills/e.walkins*100) : 0);
+  const salesData = sorted.map(e=>e.sales);
+
+  if(convChart) convChart.destroy();
+  const ctx = document.getElementById('convChart').getContext('2d');
+  const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+  const gridColor = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+  const textColor = isDark ? '#9098b8' : '#4a5070';
+  convChart = new Chart(ctx, {
+    data: {
+      labels,
+      datasets: [
+        {type:'line', label:'Conversion %', data, borderColor:'#C9A84C', backgroundColor:'rgba(201,168,76,0.1)', fill:true, tension:0.4, pointRadius:4, yAxisID:'y'},
+        {type:'bar', label:'Sales ₹', data:salesData, backgroundColor:'rgba(96,165,250,0.25)', borderColor:'#60a5fa', borderWidth:1, yAxisID:'y1'}
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      scales: {
+        x:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}},
+        y:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10},callback:v=>v+'%'},position:'left'},
+        y1:{grid:{display:false},ticks:{color:textColor,font:{size:10},callback:v=>fmt(v)},position:'right'}
+      },
+      plugins:{legend:{labels:{color:textColor,font:{size:11}}}}
+    }
+  });
+
+  // Daily log
+  const tbody = document.getElementById('dailyLogBody');
+  tbody.innerHTML = sorted.map((e,i)=>`
+    <tr>
+      <td>${e.date.slice(5)}</td>
+      <td>${e.walkins}</td>
+      <td>${e.bills}</td>
+      <td>${e.walkins?Math.round(e.bills/e.walkins*100):0}%</td>
+      <td>${fmt(e.sales)}</td>
+      <td>${fmt(e.studded)}</td>
+      <td>${e.ghenroll}</td>
+      <td>${e.rga}</td>
+      <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.7rem" onclick="deleteEntry(${trackerData.indexOf(e)})">✕</button></td>
+    </tr>`).join('');
+
+  // Promotion readiness
+  renderPromotion(sPct, stPct, ghPct, tots.train, tots.bills);
+}
+
+function renderPromotion(sPct, stPct, ghPct, trainCount, bills) {
+  const pipeVal = pipelineData.reduce((a,e)=>a+e.val,0);
+  const pipeScore = Math.min(pipeVal/1000000, 30);
+  const trainScore = Math.min(trainCount * 5, 20);
+  const composite = Math.round((sPct*0.3 + stPct*0.2 + ghPct*0.15 + trainScore*0.15 + pipeScore*0.2));
+  const score = Math.min(composite, 100);
+  setText('promoScore', score+'%');
+  let label, colorClass;
+  if(score < 40){label='Developing Performer'; colorClass='fill-red'}
+  else if(score < 65){label='Strong Performer'; colorClass='fill-orange'}
+  else if(score < 85){label='Promotion Ready'; colorClass='fill-gold'}
+  else{label='Leadership Track Performer'; colorClass='fill-green'}
+  setText('promoLabel', label);
+  const segs = Math.round(score/10);
+  for(let i=1;i<=10;i++){
+    const el = document.getElementById('ps'+i);
+    if(el){el.className='strength-seg'+(i<=segs?' '+colorClass:'')}
+  }
+}
+
+function renderFollowup() {
+  const tots = followupData.reduce((a,e)=>({calls:a.calls+e.calls,wa:a.wa+e.wa,invited:a.invited+e.invited,visited:a.visited+e.visited}),{calls:0,wa:0,invited:0,visited:0});
+  const convPct = tots.invited ? Math.round(tots.visited/tots.invited*100) : 0;
+  const actScore = Math.round((tots.calls*1 + tots.wa*0.8 + tots.invited*1.5 + tots.visited*2)/Math.max(followupData.length,1));
+  setText('fu_convpct', convPct+'%');
+  setText('fu_actScore', actScore);
+  setText('fu_totalCalls', tots.calls);
+  setText('fu_totalWA', tots.wa);
+  const tbody = document.getElementById('fuLogBody');
+  tbody.innerHTML = [...followupData].reverse().map(e=>`
+    <tr>
+      <td>${e.date.slice(5)}</td>
+      <td>${e.calls}</td>
+      <td>${e.wa}</td>
+      <td>${e.invited}</td>
+      <td>${e.visited}</td>
+      <td>${e.invited?Math.round(e.visited/e.invited*100):0}%</td>
+    </tr>`).join('');
+}
+
+function renderPipeline() {
+  const totalVal = pipelineData.reduce((a,e)=>a+e.val,0);
+  const converted = pipelineData.filter(e=>e.status==='Converted').length;
+  const convPct = pipelineData.length ? Math.round(converted/pipelineData.length*100) : 0;
+  setText('pl_totalval', fmt(totalVal));
+  setText('pl_convpct', convPct+'%');
+  setText('pl_count', pipelineData.length);
+  const statusClass = {
+    'Interested':'pill-interested','Follow-up Needed':'pill-followup',
+    'Visit Scheduled':'pill-scheduled','Converted':'pill-converted','Lost':'pill-lost'
+  };
+  const tbody = document.getElementById('pipelineBody');
+  tbody.innerHTML = pipelineData.map((e,i)=>`
+    <tr>
+      <td>${e.name}</td>
+      <td>${e.cat}</td>
+      <td>${fmt(e.val)}</td>
+      <td>${e.date.slice(5)}</td>
+      <td>
+        <select class="pill ${statusClass[e.status]||''}" onchange="updatePipelineStatus(${i},this.value)" style="border:none;background:transparent;font-size:0.68rem;font-weight:600;color:inherit;cursor:pointer">
+          ${['Interested','Follow-up Needed','Visit Scheduled','Converted','Lost'].map(s=>`<option value="${s}" ${e.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td><button class="btn btn-danger" style="padding:3px 8px;font-size:0.7rem" onclick="deletePipeline(${i})">✕</button></td>
+    </tr>`).join('');
+}
+
+function renderDiamond() {
+  const tots = diamondVisibilityData.reduce((a,e)=>({d:a.d+e.diamond,s:a.s+e.solitaire,hv:a.hv+e.hv}),{d:0,s:0,hv:0});
+  const score = tots.d + tots.s*2 + tots.hv*3;
+  setText('dv_score', score);
+  setText('dv_totaldiamond', tots.d);
+  setText('dv_totalsol', tots.s);
+  setText('dv_totalhv', tots.hv);
+  const days = Math.max(diamondVisibilityData.length,1);
+  const daily = score/days;
+  let level;
+  if(daily < 5) level='Low Visibility';
+  else if(daily < 15) level='Medium Visibility';
+  else level='High Visibility ✨';
+  setText('dv_level', level);
+}
+
+function renderIncentive() {
+  const tots = trackerData.reduce((a,e)=>({sales:a.sales+e.sales,studded:a.studded+e.studded,gh:a.gh+e.ghenroll}),{sales:0,studded:0,gh:0});
+  const T = incentiveTargets;
+  const sPct = pct(tots.sales, T.sales);
+  const stPct = pct(tots.studded, T.studded);
+  const ghPct = pct(tots.gh, T.gh);
+
+  // Load inputs if present
+  if(document.getElementById('inc_salesTarget').value==='') document.getElementById('inc_salesTarget').value = T.sales;
+  if(document.getElementById('inc_studdedTarget').value==='') document.getElementById('inc_studdedTarget').value = T.studded;
+  if(document.getElementById('inc_ghTarget').value==='') document.getElementById('inc_ghTarget').value = T.gh;
+  if(document.getElementById('inc_consistThresh').value==='') document.getElementById('inc_consistThresh').value = T.consistThresh;
+  if(document.getElementById('inc_dvBenchmark').value==='') document.getElementById('inc_dvBenchmark').value = T.dvBenchmark;
+
+  setText('inc_salespct', sPct+'%');
+  setText('inc_studdedpct', stPct+'%');
+  setText('inc_ghpct', ghPct+'%');
+  setText('inc_dayslogged', trackerData.length);
+
+  // Zone
+  const zEl = document.getElementById('incentiveZone');
+  const avgPct = (sPct+stPct+ghPct)/3;
+  if(avgPct < 60){zEl.className='zone-badge zone-not'; zEl.textContent='✕ Not Eligible (<60%)'}
+  else if(avgPct < 80){zEl.className='zone-badge zone-bronze'; zEl.textContent='🥉 Bronze Zone (60–79%)'}
+  else if(avgPct < 100){zEl.className='zone-badge zone-silver'; zEl.textContent='🥈 Silver Zone (80–99%)'}
+  else{zEl.className='zone-badge zone-gold'; zEl.textContent='🥇 Gold Zone (100%+)'}
+
+  // Boosters
+  const bStudded = document.getElementById('boostStudded');
+  const bScheme = document.getElementById('boostScheme');
+  const bConsist = document.getElementById('boostConsist');
+  const dvDailyAvg = diamondVisibilityData.length ? diamondVisibilityData.reduce((a,e)=>a+e.diamond+e.solitaire,0)/diamondVisibilityData.length : 0;
+
+  bStudded.className = stPct >= 90 ? 'insight-chip good' : 'insight-chip';
+  bStudded.textContent = '💎 Studded Booster ' + (stPct>=90 ? '✓ Active' : '— Inactive');
+  
+  const ghTots = trackerData.reduce((a,e)=>a+e.ghenroll,0);
+  bScheme.className = ghTots >= T.gh ? 'insight-chip good' : 'insight-chip';
+  bScheme.textContent = '📋 Scheme Bonus ' + (ghTots>=T.gh ? '✓ Active' : '— Inactive');
+
+  const consistPct = trackerData.length >= (T.consistThresh/100*30);
+  bConsist.className = consistPct ? 'insight-chip good' : 'insight-chip';
+  bConsist.textContent = '🔥 Consistency Bonus ' + (consistPct ? '✓ Active' : '— Inactive');
+
+  // Performance Index
+  const boosterBonus = (stPct>=90?10:0) + (ghTots>=T.gh?10:0) + (consistPct?5:0);
+  const pi = Math.min(Math.round(avgPct + boosterBonus), 100);
+  setText('inc_piIndex', pi+'%');
+  const segs = Math.round(pi/10);
+  const color = pi<60?'fill-red':pi<80?'fill-orange':pi<100?'fill-gold':'fill-green';
+  for(let i=1;i<=10;i++){
+    const el=document.getElementById('iseg'+i);
+    if(el) el.className='strength-seg'+(i<=segs?' '+color:'');
+  }
+}
+
+function renderTraining() {
+  const tbody = document.getElementById('trainingLogBody');
+  tbody.innerHTML = [...teamTrainingData].reverse().map(e=>`
+    <tr>
+      <td>${e.member}</td>
+      <td>${e.topic}</td>
+      <td>${e.date.slice(5)}</td>
+      <td>${e.category}</td>
+      <td style="color:${e.perfLevel==='Strong'?'var(--green)':e.perfLevel==='Average'?'var(--gold)':'var(--red)'}">${e.perfLevel}</td>
+    </tr>`).join('');
+
+  // Skill coverage
+  const cats = ['Conversion Skills','Product Knowledge','Diamond Selling','Scheme Selling','Customer Experience','Follow-up Skills'];
+  const counts = {};
+  cats.forEach(c=>counts[c]=0);
+  teamTrainingData.forEach(e=>{if(counts[e.category]!==undefined) counts[e.category]++});
+  const max = Math.max(...Object.values(counts), 1);
+  const min = Math.min(...Object.values(counts));
+  const dash = document.getElementById('skillCoverageDash');
+  dash.innerHTML = cats.map(c=>`
+    <div class="prog-wrap">
+      <div class="prog-label">
+        <span style="${counts[c]===min&&max>0?'color:var(--orange)':''}">${c} ${counts[c]===min&&max>0?'⚠ Lowest':''}</span>
+        <strong>${counts[c]}</strong>
+      </div>
+      <div class="prog-track"><div class="prog-fill${counts[c]===min?'':' green'}" style="width:${Math.round(counts[c]/max*100)}%"></div></div>
+    </div>`).join('');
+
+  // Team strength
+  const levels = {Strong:0,Average:0,'Needs Support':0};
+  teamTrainingData.forEach(e=>{if(levels[e.perfLevel]!==undefined) levels[e.perfLevel]++});
+  setText('ts_strong', levels['Strong']);
+  setText('ts_avg', levels['Average']);
+  setText('ts_needs', levels['Needs Support']);
+
+  // Trainer index
+  renderTrainingImpact();
+}
+
+function renderTrainingImpact() {
+  if(!trainingImpactData.length){setText('avgImprov','0%');return;}
+  const avg = trainingImpactData.reduce((a,e)=>a+(e.post-e.pre),0)/trainingImpactData.length;
+  setText('avgImprov', Math.round(avg)+'%');
+  
+  const trainingsCount = teamTrainingData.length;
+  const uniqueMembers = new Set(teamTrainingData.map(e=>e.member)).size;
+  const trainerScore = Math.round(avg*0.4 + trainingsCount*2 + uniqueMembers*3);
+  setText('trainerScore', trainerScore);
+  let trainerLabel;
+  if(trainerScore < 20) trainerLabel='Emerging Trainer';
+  else if(trainerScore < 50) trainerLabel='Effective Trainer';
+  else if(trainerScore < 80) trainerLabel='High Impact Trainer';
+  else trainerLabel='Elite Learning Coach ✨';
+  setText('trainerLabel', trainerLabel);
+
+  renderLeadership(trainerScore, avg, uniqueMembers);
+}
+
+function renderPipelineInfluence() {
+  const total = pipelineInfluenceData.reduce((a,e)=>a+e.val,0);
+  setText('pi_total', fmt(total));
+  const tbody = document.getElementById('piBody');
+  tbody.innerHTML = pipelineInfluenceData.map(e=>`<tr><td>${e.member}</td><td>${fmt(e.val)}</td></tr>`).join('');
+  renderLeadershipFromState();
+}
+
+function renderLeadershipFromState() {
+  const trainingsCount = teamTrainingData.length;
+  const uniqueMembers = new Set(teamTrainingData.map(e=>e.member)).size;
+  const avg = trainingImpactData.length ? trainingImpactData.reduce((a,e)=>a+(e.post-e.pre),0)/trainingImpactData.length : 0;
+  const trainerScore = Math.round(avg*0.4 + trainingsCount*2 + uniqueMembers*3);
+  renderLeadership(trainerScore, avg, uniqueMembers);
+}
+
+function renderLeadership(trainerScore, avgImprov, membersTrained) {
+  const piTotal = pipelineInfluenceData.reduce((a,e)=>a+e.val,0);
+  setText('lci_trainerIdx', trainerScore);
+  setText('lci_teamImprov', Math.round(avgImprov)+'%');
+  setText('lci_membersTrained', membersTrained);
+  setText('lci_pipeInfluence', fmt(piTotal));
+
+  const lciScore = Math.min(Math.round(trainerScore*0.35 + avgImprov*0.25 + membersTrained*3 + Math.min(piTotal/1000000,10)*2), 100);
+  setText('lci_score', lciScore);
+
+  let label, color;
+  if(lciScore < 25){label='Developing Leader';color='fill-red'}
+  else if(lciScore < 50){label='Emerging Leader';color='fill-orange'}
+  else if(lciScore < 75){label='Strong Store Contributor';color='fill-gold'}
+  else{label='Store Leadership Ready 🌟';color='fill-green'}
+  setText('lci_label', label);
+
+  const segs = Math.round(lciScore/10);
+  for(let i=1;i<=10;i++){
+    const el=document.getElementById('lseg'+i);
+    if(el) el.className='strength-seg'+(i<=segs?' '+color:'');
+  }
+}
+
+// ──── EXPORT CSV ────
+function exportCSV() {
+  let csv = 'RSO LC Leadership Performance Dashboard\n\n';
+  csv += 'DAILY ENTRIES\n';
+  csv += 'Date,Walk-ins,Bills,Conv%,Sales,Studded,GH Pitches,GH Enroll,RGA,Trainings,Briefings,Repeat Sales\n';
+  trackerData.forEach(e=>{ csv += `${e.date},${e.walkins},${e.bills},${e.walkins?Math.round(e.bills/e.walkins*100):0}%,${e.sales},${e.studded},${e.ghpitches},${e.ghenroll},${e.rga},${e.train},${e.brief},${e.repeat||0}\n` });
+
+  csv += '\nPIPELINE ENTRIES\n';
+  csv += 'Name,Category,Value,Date,Status\n';
+  pipelineData.forEach(e=>{ csv += `${e.name},${e.cat},${e.val},${e.date},${e.status}\n` });
+
+  csv += '\nFOLLOW-UP LOG\n';
+  csv += 'Date,Calls,WhatsApp,Invited,Visited,Conv%\n';
+  followupData.forEach(e=>{ csv += `${e.date},${e.calls},${e.wa},${e.invited},${e.visited},${e.invited?Math.round(e.visited/e.invited*100):0}%\n` });
+
+  csv += '\nDIAMOND VISIBILITY LOG\n';
+  csv += 'Date,Diamond Shown,Solitaire Shown,High Value Shown\n';
+  diamondVisibilityData.forEach(e=>{ csv += `${e.date},${e.diamond},${e.solitaire},${e.hv}\n` });
+
+  csv += '\nTRAINING LOG\n';
+  csv += 'Member,Topic,Date,Category,Level\n';
+  teamTrainingData.forEach(e=>{ csv += `${e.member},${e.topic},${e.date},${e.category},${e.perfLevel}\n` });
+
+  csv += '\nTRAINING IMPACT\n';
+  csv += 'Member,Pre%,Post%,Improvement%\n';
+  trainingImpactData.forEach(e=>{ csv += `${e.member},${e.pre},${e.post},${e.post-e.pre}\n` });
+
+  csv += '\nPIPELINE INFLUENCE\n';
+  csv += 'Member,Influenced Value\n';
+  pipelineInfluenceData.forEach(e=>{ csv += `${e.member},${e.val}\n` });
+
+  const tots = trackerData.reduce((a,e)=>({sales:a.sales+e.sales,studded:a.studded+e.studded,gh:a.gh+e.ghenroll,bills:a.bills+e.bills,walkins:a.walkins+e.walkins}),{sales:0,studded:0,gh:0,bills:0,walkins:0});
+  const T = trackerTargets;
+  csv += '\nINCENTIVE METRICS\n';
+  csv += `Sales Achievement,${pct(tots.sales,T.sales)}%\nStudded Achievement,${pct(tots.studded,T.studded)}%\nGH Achievement,${pct(tots.gh,T.gh)}%\nDays Logged,${trackerData.length}\n`;
+
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'RSO_LC_Leadership_Performance_Dashboard.csv';
+  a.click();
+  showToast('Export complete!');
+}
+
+// ──── TOAST ────
+function showToast(msg, type='ok') {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = `position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:${type==='warn'?'#ef4444':'#C9A84C'};color:#111;font-weight:600;font-size:0.82rem;padding:10px 20px;border-radius:20px;z-index:999;box-shadow:0 4px 20px rgba(0,0,0,0.3);transition:opacity 0.3s;white-space:nowrap`;
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),300)},2000);
+}
+
+// ──── RENDER ALL ────
+function renderAll() {
+  renderSales();
+  renderFollowup();
+  renderPipeline();
+  renderDiamond();
+  renderIncentive();
+  renderTraining();
+  renderPipelineInfluence();
+  renderLeadershipFromState();
+}
+
+// ──── INIT ────
+loadTargetInputs();
+document.getElementById('e_date').value = today();
+renderAll();
+</script>
+</body>
+</html>
